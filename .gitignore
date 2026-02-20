@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+
+# Environment variables
+.env
+
+# Media files (Local copies)
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.mp3
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Temporary files
+temp/
+static/media/
+
+# IDE files
+.vscode/
+.idea/

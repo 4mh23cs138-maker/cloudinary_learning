@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloudinary Media Explorer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --accent: #ec4899;
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.15) 0px, transparent 50%);
+            color: white;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 600;
+            background: linear-gradient(to right, #6366f1, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        .upload-section {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+            margin-bottom: 3rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .custom-file-upload {
+            border: 2px dashed var(--primary);
+            border-radius: 16px;
+            padding: 2rem;
+            width: 100%;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .custom-file-upload:hover {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: var(--accent);
+        }
+
+        #upload-btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            padding: 0.8rem 2.5rem;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        #upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        #upload-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .media-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .media-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        .media-content {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: #1e293b;
+        }
+
+        .media-info {
+            padding: 1.2rem;
+        }
+
+        .media-type {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .public-id {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            word-break: break-all;
+        }
+
+        audio {
+            width: 100%;
+            height: 40px;
+            margin-top: 10px;
+        }
+
+        #status-msg {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Media Cloud Explorer</h1>
+            <p>Your beautiful media dashboard powered by Cloudinary</p>
+        </header>
+
+        <section class="upload-section">
+            <label for="file-input" class="custom-file-upload">
+                <div id="file-label">Click to select Image, Video or Audio</div>
+                <input type="file" id="file-input" accept="image/*,video/*,audio/*">
+            </label>
+            <button id="upload-btn">Upload to Cloud</button>
+            <div id="loader" class="spinner"></div>
+            <div id="status-msg"></div>
+        </section>
+
+        <div id="gallery" class="gallery">
+            <!-- Media items will be injected here -->
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const fileLabel = document.getElementById('file-label');
+        const uploadBtn = document.getElementById('upload-btn');
+        const statusMsg = document.getElementById('status-msg');
+        const gallery = document.getElementById('gallery');
+        const loader = document.getElementById('loader');
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                fileLabel.textContent = `Selected: ${e.target.files[0].name}`;
+            }
+        });
+
+        async function fetchMedia() {
+            try {
+                const response = await fetch('/media');
+                const data = await response.json();
+                renderGallery(data);
+            } catch (err) {
+                console.error("Failed to fetch media", err);
+            }
+        }
+
+        function renderGallery(mediaItems) {
+            gallery.innerHTML = '';
+            mediaItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'media-card';
+
+                let contentHtml = '';
+                if (item.type === 'image') {
+                    contentHtml = `<img src="${item.url}" class="media-content" loading="lazy">`;
+                } else if (item.type === 'video') {
+                    contentHtml = `<video src="${item.url}" class="media-content" controls></video>`;
+                } else if (item.type === 'audio') {
+                    contentHtml = `
+                        <div class="media-content" style="display:flex; flex-direction:column; align-items:center; justify-content:center; background:#1e293b; padding:10px;">
+                            <span style="font-size:3rem; margin-bottom:10px;">🎵</span>
+                            <audio src="${item.url}" controls style="width:100%;"></audio>
+                        </div>
+                    `;
+                } else {
+                    // Handle raw files (PDF, ZIP, etc)
+                    contentHtml = `
+                        <div class="media-content" style="display:flex; flex-direction:column; align-items:center; justify-content:center; background:#1e293b; gap:10px;">
+                            <span style="font-size:3rem;">📄</span>
+                            <a href="${item.url}" target="_blank" style="color:var(--primary); text-decoration:none; font-weight:600;">Download File</a>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    ${contentHtml}
+                    <div class="media-info">
+                        <span class="media-type">${item.type}</span>
+                        <div class="public-id">${item.public_id}</div>
+                    </div>
+                `;
+                gallery.appendChild(card);
+            });
+        }
+
+        uploadBtn.addEventListener('click', async () => {
+            if (fileInput.files.length === 0) {
+                statusMsg.textContent = "Please select a file first.";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            uploadBtn.disabled = true;
+            loader.style.display = 'block';
+            statusMsg.textContent = "Uploading to Cloudinary...";
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    statusMsg.textContent = "✅ Upload successful!";
+                    fileLabel.textContent = "Click to select Image, Video or Audio";
+                    fileInput.value = '';
+                    fetchMedia();
+                } else {
+                    const err = await response.json();
+                    statusMsg.textContent = `❌ Error: ${err.detail}`;
+                }
+            } catch (err) {
+                statusMsg.textContent = "❌ Upload failed. Check console.";
+                console.error(err);
+            } finally {
+                uploadBtn.disabled = false;
+                loader.style.display = 'none';
+            }
+        });
+
+        // Initial fetch
+        fetchMedia();
+    </script>
+</body>
+
+</html>
